@@ -1,0 +1,217 @@
+
+<!DOCTYPE html>
+
+[Unsupported content: html]
+
+```
+
+---
+
+## 📄 **2. app.js** (partie 1/2)
+
+```javascript
+// Générateur de Factures - Application JavaScript
+// ================================================
+
+// État de l'application
+let items = [];
+let itemCounter = 0;
+
+// Initialisation au chargement de la page
+document.addEventListener('DOMContentLoaded', function() {
+    initializeApp();
+});
+
+function initializeApp() {
+    // Définir la date du jour par défaut
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('invoiceDate').value = today;
+    
+    // Ajouter une première ligne d'article
+    addItem();
+    
+    // Attacher les événements
+    attachEventListeners();
+    
+    // Charger les données sauvegardées si disponibles
+    loadSavedData();
+}
+
+function attachEventListeners() {
+    // Bouton ajouter un article
+    document.getElementById('addItemBtn').addEventListener('click', addItem);
+    
+    // Bouton générer PDF
+    document.getElementById('generatePdfBtn').addEventListener('click', generatePDF);
+    
+    // Bouton aperçu
+    document.getElementById('previewBtn').addEventListener('click', showPreview);
+    
+    // Bouton fermer aperçu
+    document.getElementById('closePreviewBtn').addEventListener('click', closePreview);
+    
+    // Bouton réinitialiser
+    document.getElementById('resetBtn').addEventListener('click', resetForm);
+    
+    // Mise à jour du taux de TVA affiché
+    document.getElementById('taxRate').addEventListener('input', function() {
+        document.getElementById('displayTaxRate').textContent = this.value;
+        calculateTotals();
+    });
+    
+    // Sauvegarde automatique
+    document.querySelectorAll('input, textarea').forEach(element => {
+        element.addEventListener('change', saveData);
+    });
+}
+
+function addItem() {
+    itemCounter++;
+    const itemId = `item-${itemCounter}`;
+    
+    const itemHTML = `
+
+[Unsupported content: div]
+
+[Unsupported content: div]
+
+[Unsupported content: div]
+
+[Unsupported content: div]
+
+[Unsupported content: div]
+
+</div>
+        </div>
+    `;
+    
+    document.getElementById('itemsContainer').insertAdjacentHTML('beforeend', itemHTML);
+    
+    // Attacher les événements de calcul
+    const itemElement = document.getElementById(itemId);
+    itemElement.querySelector('.item-quantity').addEventListener('input', calculateItemTotal);
+    itemElement.querySelector('.item-price').addEventListener('input', calculateItemTotal);
+    
+    items.push(itemId);
+}
+
+function removeItem(itemId) {
+    if (items.length <= 1) {
+        alert('Vous devez avoir au moins un article dans la facture.');
+        return;
+    }
+    
+    document.getElementById(itemId).remove();
+    items = items.filter(id => id !== itemId);
+    calculateTotals();
+}
+
+function calculateItemTotal(event) {
+    const itemRow = event.target.closest('.item-row');
+    const quantity = parseFloat(itemRow.querySelector('.item-quantity').value) || 0;
+    const price = parseFloat(itemRow.querySelector('.item-price').value) || 0;
+    const total = quantity * price;
+    
+    itemRow.querySelector('.item-total').value = total.toFixed(2);
+    calculateTotals();
+}
+
+function calculateTotals() {
+    let subtotal = 0;
+    
+    document.querySelectorAll('.item-row').forEach(row => {
+        const total = parseFloat(row.querySelector('.item-total').value) || 0;
+        subtotal += total;
+    });
+    
+    const taxRate = parseFloat(document.getElementById('taxRate').value) || 0;
+    const taxAmount = subtotal * (taxRate / 100);
+    const totalAmount = subtotal + taxAmount;
+    
+    document.getElementById('subtotal').textContent = subtotal.toFixed(2) + ' €';
+    document.getElementById('taxAmount').textContent = taxAmount.toFixed(2) + ' €';
+    document.getElementById('totalAmount').textContent = totalAmount.toFixed(2) + ' €';
+}
+
+function getInvoiceData() {
+    const invoiceType = document.querySelector('input[name="invoiceType"]:checked').value;
+    
+    const itemsData = [];
+    document.querySelectorAll('.item-row').forEach(row => {
+        itemsData.push({
+            description: row.querySelector('.item-description').value,
+            quantity: parseFloat(row.querySelector('.item-quantity').value) || 0,
+            price: parseFloat(row.querySelector('.item-price').value) || 0,
+            total: parseFloat(row.querySelector('.item-total').value) || 0
+        });
+    });
+    
+    const taxRate = parseFloat(document.getElementById('taxRate').value) || 0;
+    const subtotal = parseFloat(document.getElementById('subtotal').textContent.replace(' €', '')) || 0;
+    const taxAmount = parseFloat(document.getElementById('taxAmount').textContent.replace(' €', '')) || 0;
+    const totalAmount = parseFloat(document.getElementById('totalAmount').textContent.replace(' €', '')) || 0;
+    
+    return {
+        type: invoiceType,
+        company: {
+            name: document.getElementById('companyName').value,
+            address: document.getElementById('companyAddress').value,
+            city: document.getElementById('companyCity').value,
+            postal: document.getElementById('companyPostal').value,
+            phone: document.getElementById('companyPhone').value,
+            email: document.getElementById('companyEmail').value,
+            siret: document.getElementById('companySiret').value,
+            tva: document.getElementById('companyTVA').value
+        },
+        client: {
+            name: document.getElementById('clientName').value,
+            address: document.getElementById('clientAddress').value,
+            city: document.getElementById('clientCity').value,
+            postal: document.getElementById('clientPostal').value,
+            phone: document.getElementById('clientPhone').value,
+            email: document.getElementById('clientEmail').value
+        },
+        invoice: {
+            number: document.getElementById('invoiceNumber').value,
+            date: document.getElementById('invoiceDate').value,
+            dueDate: document.getElementById('dueDate').value
+        },
+        items: itemsData,
+        totals: {
+            subtotal: subtotal,
+            taxRate: taxRate,
+            taxAmount: taxAmount,
+            total: totalAmount
+        },
+        paymentTerms: document.getElementById('paymentTerms').value,
+        notes: document.getElementById('notes').value
+    };
+}
+
+function validateForm() {
+    const requiredFields = document.querySelectorAll('[required]');
+    let isValid = true;
+    
+    requiredFields.forEach(field => {
+        if (!field.value.trim()) {
+            field.style.borderColor = '#e74c3c';
+            isValid = false;
+        } else {
+            field.style.borderColor = '#ddd';
+        }
+    });
+    
+    if (!isValid) {
+        alert('Veuillez remplir tous les champs obligatoires (marqués avec *)');
+    }
+    
+    return isValid;
+}
+```
+
+---
+
+**Continuez dans le prochain message pour voir app.js (partie 2/2), styles.css, et les autres fichiers...**
+
+✦ Shared from monday sidekick
+https://monday-sidekick.onelink.me/Wou7/5h53cmgm
